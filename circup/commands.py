@@ -332,14 +332,22 @@ def freeze(ctx, requirement):  # pragma: no cover
 
 
 @main.command("list")
+@click.option(
+    "show_all",
+    "--all",
+    is_flag=True,
+    help="List all the modules found on the device, including up to date ones.",
+)
 @click.pass_context
-def list_cli(ctx):  # pragma: no cover
+def list_cli(ctx, show_all):  # pragma: no cover
     """
     Lists all out of date modules found on the connected CIRCUITPYTHON device.
+    Use --all to also list the modules that are up to date.
     """
     logger.info("List")
-    # Grab out of date modules.
-    data = [("Module", "Version", "Latest", "Update Reason")]
+    # Grab out of date modules, or every module with --all.
+    status_header = "Update Status" if show_all else "Update Reason"
+    data = [("Module", "Version", "Latest", status_header)]
 
     modules = [
         m.row
@@ -349,7 +357,7 @@ def list_cli(ctx):  # pragma: no cover
                 ctx.obj["BUNDLE_TAGS"], ctx.obj["DEVICE_PLATFORM_VERSION"]
             ),
         )
-        if m.outofdate
+        if show_all or m.outofdate
     ]
     if modules:
         data += modules
@@ -360,11 +368,12 @@ def list_cli(ctx):  # pragma: no cover
                 col_width[i] = max(len(word) + 2, col_width[i])
         dashes = tuple("-" * (width - 1) for width in col_width)
         data.insert(1, dashes)
-        click.echo(
-            "The following modules are out of date or probably need an update.\n"
-            "Major Updates may include breaking changes. Review before updating.\n"
-            "MPY Format changes from Circuitpython 8 to 9 require an update.\n"
-        )
+        if not show_all:
+            click.echo(
+                "The following modules are out of date or probably need an update.\n"
+                "Major Updates may include breaking changes. Review before updating.\n"
+                "MPY Format changes from Circuitpython 8 to 9 require an update.\n"
+            )
         for row in data:
             output = ""
             for index, cell in enumerate(row):
@@ -372,6 +381,8 @@ def list_cli(ctx):  # pragma: no cover
             if "--verbose" not in sys.argv:
                 click.echo(output)
             logger.info(output)
+    elif show_all:
+        click.echo("No modules found on the device.")
     else:
         click.echo("All modules found on the device are up to date.")
 

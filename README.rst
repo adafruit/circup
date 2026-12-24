@@ -151,9 +151,9 @@ To automatically install all modules imported by ``code.py``,
     Searching for dependencies for: ['adafruit_bmp280']
     Ready to install: ['adafruit_bmp280', 'adafruit_bus_device', 'adafruit_register']
 
-    Installed 'adafruit_bmp280'.
-    Installed 'adafruit_bus_device'.
-    Installed 'adafruit_register'.
+    Installed 'adafruit_bmp280' (3.3.9).
+    Installed 'adafruit_bus_device' (5.2.14).
+    Installed 'adafruit_register' (1.11.1).
 
 To search for a specific module containing the name bme:
 :code:`$ circup show bme`::
@@ -186,6 +186,14 @@ To list all the modules that require an update::
     adafruit_binascii  v1.0     1.0.1
     adafruit_ble       1.0.2    4.0
 
+To list all the modules on the device, including the ones that are up to date::
+
+    $ circup list --all
+    Module             Version  Latest  Update Status
+    ------------------ -------- ------- --------------
+    adafruit_pixelbuf  1.1.5    1.1.5   Up To Date
+    neopixel           6.3.0    6.3.3   Minor Version
+
 To interactively update the out-of-date modules::
 
     $ circup update
@@ -200,27 +208,27 @@ To interactively update the out-of-date modules::
 Install a module or modules onto the connected device with::
 
     $ circup install adafruit_thermal_printer
-    Installed 'adafruit_thermal_printer'.
+    Installed 'adafruit_thermal_printer' (1.4.0).
 
     $ circup install adafruit_thermal_printer adafruit_bus_io
-    Installed 'adafruit_thermal_printer'.
-    Installed 'adafruit_bus_io'.
+    Installed 'adafruit_thermal_printer' (1.4.0).
+    Installed 'adafruit_bus_io' (5.2.14).
 
 If you need to work with the original .py version of a module, use the --py
 flag.
 
     $ circup install --py adafruit_thermal_printer
-    Installed 'adafruit_thermal_printer'.
+    Installed 'adafruit_thermal_printer' (1.4.0).
 
 You can also install a list of modules from a requirements.txt file in
 the current working directory with::
 
     $ circup install -r requirements.txt
-    Installed 'adafruit_bmp280'.
-    Installed 'adafruit_lis3mdl'.
-    Installed 'adafruit_lsm6ds'.
-    Installed 'adafruit_sht31d'.
-    Installed 'neopixel'.
+    Installed 'adafruit_bmp280' (3.3.9).
+    Installed 'adafruit_lis3mdl' (1.2.6).
+    Installed 'adafruit_lsm6ds' (4.6.1).
+    Installed 'adafruit_sht31d' (2.4.1).
+    Installed 'neopixel' (6.3.3).
 
 Uninstall a module or modules like this::
 

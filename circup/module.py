@@ -165,7 +165,8 @@ class Module:
     def row(self):
         """
         Returns a tuple of items to display in a table row to show the module's
-        name, local version and remote version, and reason to update.
+        name, local version and remote version, and reason to update
+        ("Up To Date" if there is none).
 
         :return: A tuple containing the module's name, version on the connected
                  device, version in the latest bundle and reason to update.
@@ -174,6 +175,8 @@ class Module:
         rem = self.bundle_version if self.bundle_version else "unknown"
         if self.mpy_mismatch:
             update_reason = "MPY Format"
+        elif not self.outofdate:
+            update_reason = "Up To Date"
         elif self.major_update:
             update_reason = "Major Version"
         else:

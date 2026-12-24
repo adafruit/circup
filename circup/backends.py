@@ -244,7 +244,9 @@ class Backend:
             if name in device_modules:
                 if not upgrade:
                     # skip already installed modules if no -upgrade flag
-                    click.echo(f"'{name}' is already installed.")
+                    version = device_modules[name].get("__version__")
+                    version_info = f" ({version})" if version else ""
+                    click.echo(f"'{name}'{version_info} is already installed.")
                     return
 
                 # uninstall the module before installing
@@ -312,7 +314,9 @@ class Backend:
                     self.install_module_mpy(bundle, metadata)
             else:
                 self.copy_file(metadata["path"], "lib")
-            click.echo(f"Installed '{name}'.")
+            version = metadata.get("__version__")
+            version_info = f" ({version})" if version else ""
+            click.echo(f"Installed '{name}'{version_info}.")
         else:
             click.echo(f"Unknown module named, '{name}'.")
 

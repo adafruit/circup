@@ -457,6 +457,8 @@ def test_Module_row():
             name, backend, repo, "1.2.3", "1.2.3", True, bundle, ("8.0.0", "9.0.0")
         )
         assert m.row == ("module", "1.2.3", "1.2.3", "MPY Format")
+        m = Module(name, backend, repo, "1.2.3", "1.2.3", False, bundle, (None, None))
+        assert m.row == ("module", "1.2.3", "1.2.3", "Up To Date")
 
 
 def test_Module_update_dir():
@@ -1857,3 +1859,70 @@ def test_web_native(tmp_path):
         backend.uninstall(backend.device_location, lib + "maybe.mpy")
     deleted = [c.args[0] for c in backend.session.delete.call_args_list]
     assert deleted == [lib + "maybe.mpy", lib + "maybe.xtensawin.mpy"]
+
+
+def make_versioned_modules(lib, versions):
+    """Write a .py module with the given __version__ for each name."""
+    lib.mkdir(parents=True, exist_ok=True)
+    for name, version in versions.items():
+        (lib / f"{name}.py").write_text(f'__version__ = "{version}"\n')
+
+
+@pytest.mark.parametrize(
+    "args, expected",
+    [
+        ([], [["old", "1.0.0", "1.1.0", "Minor", "Version"]]),
+        (
+            ["--all"],
+            [
+                ["current", "2.0.0", "2.0.0", "Up", "To", "Date"],
+                ["old", "1.0.0", "1.1.0", "Minor", "Version"],
+            ],
+        ),
+    ],
+)
+def test_list_all(tmp_path, monkeypatch, args, expected):
+    """Up to date modules are only listed with --all."""
+    # the list command looks for --verbose in sys.argv
+    monkeypatch.setattr("sys.argv", ["circup"])
+    backend = make_native_device(tmp_path, PLAIN_BOOT_OUT)
+    make_versioned_modules(
+        pathlib.Path(backend.library_path), {"current": "2.0.0", "old": "1.0.0"}
+    )
+    source = tmp_path / "source"
+    make_versioned_modules(source, {"current": "2.0.0", "old": "1.1.0", "new": "3.0.0"})
+    bundle = mock.Mock(lib_dir=mock.Mock(return_value=str(source)))
+    obj = {"backend": backend, "BUNDLE_TAGS": {}, "DEVICE_PLATFORM_VERSION": None}
+    with mock.patch(
+        "circup.commands.get_bundles_list", return_value=[bundle]
+    ), mock.patch("circup.command_utils.ensure_bundle"):
+        result = CliRunner().invoke(circup.main.commands["list"], args, obj=obj)
+    assert result.exit_code == 0, result.output
+    lines = [line.split() for line in result.output.splitlines()]
+    dashes = next(i for i, line in enumerate(lines) if line and set(line[0]) == {"-"})
+    assert sorted(lines[dashes + 1 :]) == expected
+
+
+def test_install_shows_version(tmp_path, capsys):
+    """Installing prints the installed version, or none if it isn't known."""
+    backend = make_native_device(tmp_path, PLAIN_BOOT_OUT)
+    source = tmp_path / "source"
+    make_versioned_modules(source, {"neopixel": "6.3.3"})
+    (source / "unversioned.py").write_text("")
+    mod_names = _get_modules_file(str(source), logger)
+    for metadata in mod_names.values():
+        metadata["bundle"] = mock.Mock(platform=None)
+    for name in ["neopixel", "neopixel", "unversioned", "unversioned"]:
+        backend.install_module(
+            backend.device_location,
+            backend.get_device_versions(),
+            name,
+            True,
+            mod_names,
+        )
+    assert capsys.readouterr().out.splitlines() == [
+        "Installed 'neopixel' (6.3.3).",
+        "'neopixel' (6.3.3) is already installed.",
+        "Installed 'unversioned'.",
+        "'unversioned' is already installed.",
+    ]
